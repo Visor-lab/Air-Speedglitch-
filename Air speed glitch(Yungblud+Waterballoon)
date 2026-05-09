@@ -1,0 +1,187 @@
+-- ✅ EXACT REQUEST: Happier Emote + Water Balloon ONLY | NO ON/OFF
+-- TRIGGER: Emote PLAYING + HOLDING Water Balloon = SPEED
+-- Features: Editable Speed 16-100 | Drag Icon | Hide/Unhide | Realistic Smooth
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Player = Players.LocalPlayer
+
+-- ⚙️ SETTINGS
+local NormalSpeed = 16
+local MaxSpeed = 100
+local CurrentSpeed = 50 -- Default, click to change
+local UI_Hidden = false
+
+-- 🎯 DETECT 1: IS HAPPIER EMOTE PLAYING?
+local function IsHappierEmoteActive()
+    if not Player.Character then return false end
+    local Animator = Player.Character:FindFirstChildWhichIsA("Animator")
+    if not Animator then return false end
+    for _, Track in pairs(Animator:GetPlayingAnimationTracks()) do
+        local Name = string.lower(Track.Animation.Name or "")
+        local AnimID = Track.Animation.AnimationId or ""
+        -- Matches exact emote
+        if string.find(Name, "happier") or string.find(Name, "yungblud") or AnimID == "rbxassetid://13258479139" then
+            return true -- ✅ EMOTE IS PLAYING
+        end
+    end
+    return false -- ❌ NOT PLAYING
+end
+
+-- 🎯 DETECT 2: IS WATER BALLOON EQUIPPED / HOLDING?
+local function HoldingWaterBalloon()
+    if not Player.Character then return false end
+    local Tool = Player.Character:FindFirstChildOfClass("Tool")
+    if not Tool then return false end
+    -- Matches MM2 Water Balloon exact name
+    local ToolName = string.lower(Tool.Name)
+    if string.find(ToolName, "waterballoon") or string.find(ToolName, "water_balloon") then
+        return true -- ✅ HOLDING BALLOON
+    end
+    return false -- ❌ NOT HOLDING
+end
+
+-- 🧑 GET HUMANOID
+local function GetHumanoid()
+    if not Player.Character then Player.CharacterAdded:Wait() end
+    return Player.Character:WaitForChild("Humanoid", 5)
+end
+
+-- =======================
+-- 🎨 UI (NO ON/OFF BUTTON)
+-- =======================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ExactSpeedGlitch"
+ScreenGui.Parent = Player:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- 🟣 DRAGGABLE ICON (HIDE / UNHIDE)
+local Icon = Instance.new("ImageButton")
+Icon.Size = UDim2.new(0, 45, 0, 45)
+Icon.Position = UDim2.new(0.02, 0, 0.5, -22)
+Icon.BackgroundColor3 = Color3.fromRGB(40,40,40)
+Icon.Image = "rbxassetid://6034837956" -- Speed icon
+Icon.BorderSizePixel = 0
+Icon.Parent = ScreenGui
+Instance.new("UICorner", Icon).CornerRadius = UDim.new(1,0)
+
+-- 🟦 MAIN MENU
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 230, 0, 120)
+MainFrame.Position = UDim2.new(0.08, 0, 0.5, -60)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = true
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0,8)
+
+-- TITLE
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1,0,0,30)
+Title.BackgroundColor3 = Color3.fromRGB(0,120,255)
+Title.Text = "✨ EXACT SPEED GLITCH ✨"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 12
+Title.TextColor3 = Color3.new(1,1,1)
+Title.Parent = MainFrame
+Instance.new("UICorner", Title).CornerRadius = UDim.new(0,8)
+
+-- ⚡ SPEED BOX (CLICK TO EDIT)
+local SpeedBox = Instance.new("TextBox")
+SpeedBox.Size = UDim2.new(0.9,0,0,40)
+SpeedBox.Position = UDim2.new(0.05,0,0.35,0)
+SpeedBox.BackgroundColor3 = Color3.fromRGB(50,50,50)
+SpeedBox.Text = "⚡ SPEED: "..CurrentSpeed
+SpeedBox.PlaceholderText = "Type 16 - 100 only"
+SpeedBox.Font = Enum.Font.GothamBold
+SpeedBox.TextSize = 14
+SpeedBox.TextColor3 = Color3.new(1,1,1)
+SpeedBox.ClearTextOnFocus = true
+SpeedBox.Parent = MainFrame
+Instance.new("UICorner", SpeedBox).CornerRadius = UDim.new(0,6)
+
+-- 📝 RULES TEXT
+local Rules = Instance.new("TextLabel")
+Rules.Size = UDim2.new(0.9,0,0,25)
+Rules.Position = UDim2.new(0.05,0,0.78,0)
+Rules.BackgroundTransparency = 1
+Rules.Text = "⚠️ EMOTE PLAYING + WATER BALLOON = SPEED"
+Rules.Font = Enum.Font.Gotham
+Rules.TextSize = 9
+Rules.TextColor3 = Color3.fromRGB(200,50,50)
+Rules.Parent = MainFrame
+
+-- =======================
+-- 🧩 FUNCTIONS
+-- =======================
+
+-- 🖱️ DRAG ICON ANYWHERE
+local DragStart, StartPos, Dragging
+Icon.InputBegan:Connect(function(Input)
+    if Input.UserInputType == Enum.UserInputType.Touch or Input.UserInputType.MouseButton1 then
+        Dragging = true
+        DragStart = Input.Position
+        StartPos = Icon.Position
+    end
+end)
+Icon.InputChanged:Connect(function(Input)
+    if Dragging and Input.UserInputType == Enum.UserInputType.MouseMovement then
+        local Delta = Input.Position - DragStart
+        Icon.Position = UDim2.new(
+            StartPos.X.Scale, StartPos.X.Offset + Delta.X,
+            StartPos.Y.Scale, StartPos.Y.Offset + Delta.Y
+        )
+    end
+end)
+Icon.InputEnded:Connect(function() Dragging = false end)
+
+-- 👁️ HIDE / UNHIDE MENU
+Icon.MouseButton1Click:Connect(function()
+    UI_Hidden = not UI_Hidden
+    MainFrame.Visible = not UI_Hidden
+end)
+
+-- ✍️ EDIT SPEED
+SpeedBox.FocusLost:Connect(function(enterPressed)
+    if not enterPressed then return end
+    local NewSpeed = tonumber(SpeedBox.Text)
+    if NewSpeed and NewSpeed >= 16 and NewSpeed <= 100 then
+        CurrentSpeed = NewSpeed
+        SpeedBox.Text = "⚡ SPEED: "..CurrentSpeed
+    else
+        SpeedBox.Text = "❌ 16-100 ONLY"
+        task.wait(1.5)
+        SpeedBox.Text = "⚡ SPEED: "..CurrentSpeed
+    end
+end)
+
+-- ⚡ MAIN LOGIC (EXACTLY WHAT YOU WANTED)
+RunService.RenderStepped:Connect(function()
+    if not Player.Character then return end
+    local Hum = GetHumanoid()
+    if not Hum then return end
+
+    -- ✅ FINAL TRIGGER:
+    -- 1. HAPPIER EMOTE MUST BE PLAYING
+    -- 2. MUST BE HOLDING WATER BALLOON
+    -- 3. MUST BE IN AIR / JUMPING / FALLING
+    local TRIGGER = IsHappierEmoteActive() 
+                and HoldingWaterBalloon() 
+                and (Hum.FloorDistance > 0.1 
+                or Hum:GetState() == Enum.HumanoidStateType.Jumping 
+                or Hum:GetState() == Enum.HumanoidStateType.Freefall)
+
+    -- 🌀 REALISTIC SPEED CHANGE
+    if TRIGGER then
+        Hum.WalkSpeed = Hum.WalkSpeed + (CurrentSpeed - Hum.WalkSpeed) * 0.15
+    else
+        Hum.WalkSpeed = Hum.WalkSpeed + (NormalSpeed - Hum.WalkSpeed) * 0.2
+    end
+end)
+
+-- 🔄 RESET ON RESPAWN
+Player.CharacterAdded:Connect(function()
+    task.wait(0.3)
+    if GetHumanoid() then GetHumanoid().WalkSpeed = NormalSpeed end
+end)
